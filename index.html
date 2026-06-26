@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Accent ou Vérité</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+    }
+
+    .game {
+      height: 100dvh; /* dynamic viewport height pour mobile */
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Moitiés ── */
+    .half {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem 3.5rem;
+      cursor: pointer;
+      position: relative;
+      transition: opacity 0.12s;
+      user-select: none;
+    }
+    .half:active { opacity: 0.8; }
+
+    .half-top { background: #1a1a2e; }
+
+    .half-bottom { background: #16213e; }
+
+    /* Mise en surbrillance quand choisi */
+    .half.chosen { outline: 3px solid rgba(255,255,255,0.65); outline-offset: -3px; }
+
+    /* ── Contenu de chaque moitié ── */
+    .content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      text-align: center;
+      max-width: 300px;
+    }
+
+    .category-badge {
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.45);
+      background: rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 4px 14px;
+    }
+
+    .proposition {
+      font-size: 1.3rem;
+      font-weight: 500;
+      color: #ffffff;
+      line-height: 1.45;
+    }
+
+    .tap-hint {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.25);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      position: absolute;
+      bottom: 1.1rem;
+    }
+    .half-top .tap-hint { bottom: 1.1rem; }
+
+    /* ── Barre centrale ── */
+    .middle {
+      height: 70px;
+      background: #0f0f1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      z-index: 10;
+      border-top: 0.5px solid rgba(255,255,255,0.07);
+      border-bottom: 0.5px solid rgba(255,255,255,0.07);
+    }
+
+    .btn-new {
+      background: transparent;
+      border: 0.5px solid rgba(255,255,255,0.25);
+      color: rgba(255,255,255,0.8);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 0 1.75rem;
+      height: 44px;
+      border-radius: 22px;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-new:hover { background: rgba(255,255,255,0.08); }
+    .btn-new:active { background: rgba(255,255,255,0.14); transform: scale(0.96); }
+  </style>
+</head>
+<body>
+<div class="game">
+
+  <div id="top" class="half half-top" onclick="choisir('top')">
+    <div class="content">
+      <div class="category-badge" id="badge-top">Accent</div>
+      <div class="proposition" id="texte-top">Marseillais</div>
+    </div>
+    <div class="tap-hint">Tape pour choisir</div>
+  </div>
+
+  <div class="middle">
+    <button class="btn-new" onclick="nouvelleCombinaison()">✦ Nouvelle combinaison</button>
+  </div>
+
+  <div id="bottom" class="half half-bottom" onclick="choisir('bottom')">
+    <div class="content">
+      <div class="category-badge" id="badge-bottom">Vérité</div>
+      <div class="proposition" id="texte-bottom">Quelle est ta plus grande peur&nbsp;?</div>
+    </div>
+    <div class="tap-hint">Tape pour choisir</div>
+  </div>
+
+</div>
+
+<script>
+  // ════════════════════════════════════════════
+  //  ✏️  MODIFIE CES DEUX LISTES À TON GOÛT
+  // ════════════════════════════════════════════
+
+  const ACCENTS = [
+    "Marseillais",
+    "Chti",
+    "Parisien",
+    "Alsacien",
+    "Corse",
+    "Donald Trump",
+    "Allemand",
+    "Américain",
+    "Québécois",
+    "Espagnol",
+    "Portugais",
+    "Russe",
+    "Chinois",
+    "Canadien",
+    "Marocain",
+    "Congolais",
+    "Indien",
+    "Coréen",
+    "Norvégien",
+    "Pakistanais",
+    "Nicolas Sarkozy",
+    "Homer Simpson",
+    "Marge Simpson",
+    "Rick (de Rick & Morty)",
+    "Morty (de Rick & Morty)",
+    "Mickey",
+    "Donald Duck",
+    "Gollum",
+    "Dark Vador",
+    "Stitch",
+    "Mario",
+    "Yoda",
+    "Scooby-Doo",
+    "Cartman",
+    "François Hollande",
+    "Mélenchon",
+    "Sylvester Stallone",
+    "Louis de Funès",
+    "Jean-Claude Van Damme",
+    "Belge",
+    "Britannique",
+  ];
+
+  const VERITES = [
+    "Quelle est ta plus grande peur ?",
+    "Quelle est la chose la plus embarrassante que tu aies faite ?",
+    "Qui ici t'énerve le plus et pourquoi Titouan ?",
+    "Quel est ton pire mensonge ?",
+    "Quelle app sur ton téléphone tu n'avouerais jamais utiliser ?",
+    "Quelle est ta pire habitude secrète ?",
+    "Si ton chat ou ton chien pouvait parler, quelle est la première chose embarrassante qu'il révélerait sur toi ?",
+    "Quel talent caché as-tu que personne ici ne soupçonne ?",
+    "Si tu pouvais lire les pensées d'une personne dans ce groupe, ce serait qui et pourquoi ?",
+    "À qui dans ta vie tu n'as jamais osé dire ce que tu pensais vraiment d'eux ?",
+    "Quel compliment tu fais souvent aux gens mais que tu ne penses pas vraiment ?",
+    "Quelle est la chose la plus chère que tu aies achetée de manière impulsive ?",
+    "Quel est le truc le plus immature que tu fais encore aujourd'hui ?",
+    "Quelle est la situation la plus embarrassante où tu t'es retrouvé(e) en public ?",
+    "As-tu déjà été surpris(e) en train de faire quelque chose que tu préfères ne pas mentionner ? (Mais mentionne-le quand même)",
+    "Quel est le mensonge le plus élaboré que tu aies construit — et t'es-tu fait(e) prendre ?",
+    "Quelle est la pensée jalouse la plus mesquine que tu aies eue sur quelqu'un que tu aimes bien ?",
+    "As-tu déjà lu les messages privés de quelqu'un sans sa permission ?",
+    "Quelle est la chose dont tu es le plus fier(e) mais que tu n'oses pas dire à voix haute de peur d'avoir l'air prétentieux(se) ?",
+    "Quel est le rêve le plus bizarre — ou compromettant — que tu aies fait sur quelqu'un que tu connais ?",
+    "Quelle est la chose que tu ferais différemment si tu savais que personne ne le saurait jamais ?",
+    "Sur qui as-tu un crush, et pourquoi Matthieu ?",
+    "Quelle est la photo la plus bizarre qui traîne dans ta galerie en ce moment ? (Alleeeer montre la)",
+    "De qui dans ce groupe tu es secrètement jaloux(se) — pourquoi Elliot — et pour quoi exactement ?",
+    "Quelle est la critique qu'on t'a faite et qui t'a vexé(e)… parce qu'elle était vraie ?",
+    "Quelle est la chose que tu fais encore dans le dos de tes parents — peu importe ton âge ?",
+    "Quelle est la conversation que tu redoutes le plus d'avoir avec quelqu'un de proche ?",
+    "Quel est le secret de famille que tout le monde fait semblant de ne pas connaître ?",
+    "Quelle est la version de toi-même que tu montres en ligne et qui ne correspond pas vraiment à la réalité ?",
+    "Dis la plus grande qualité et le plus grand défaut selon toi de ton (ta) voisin(e) de gauche",
+    "Dis la plus grande qualité et le plus grand défaut selon toi de ton (ta) voisin(e) de droite",
+  ];
+
+  // ════════════════════════════════════════════
+  //  Logique du jeu (pas besoin de modifier)
+  // ════════════════════════════════════════════
+
+  let dernierHaut = -1, dernierBas = -1;
+
+  function piocherAuHasard(liste, dernierIndex) {
+    if (liste.length === 0) return { index: 0, valeur: "???" };
+    let i;
+    do { i = Math.floor(Math.random() * liste.length); }
+    while (liste.length > 1 && i === dernierIndex);
+    return { index: i, valeur: liste[i] };
+  }
+
+  function nouvelleCombinaison() {
+    document.getElementById('top').classList.remove('chosen');
+    document.getElementById('bottom').classList.remove('chosen');
+
+    // Alternance aléatoire : qui reçoit Accent, qui reçoit Vérité
+    const accentEnHaut = Math.random() < 0.5;
+    const listeHaut  = accentEnHaut ? ACCENTS : VERITES;
+    const listeBas   = accentEnHaut ? VERITES : ACCENTS;
+    const labelHaut  = accentEnHaut ? 'Accent' : 'Vérité';
+    const labelBas   = accentEnHaut ? 'Vérité' : 'Accent';
+
+    const haut = piocherAuHasard(listeHaut, dernierHaut);
+    const bas  = piocherAuHasard(listeBas,  dernierBas);
+    dernierHaut = haut.index;
+    dernierBas  = bas.index;
+
+    document.getElementById('badge-top').textContent   = labelHaut;
+    document.getElementById('texte-top').textContent   = haut.valeur;
+    document.getElementById('badge-bottom').textContent = labelBas;
+    document.getElementById('texte-bottom').textContent = bas.valeur;
+  }
+
+  function choisir(cote) {
+    document.getElementById('top').classList.remove('chosen');
+    document.getElementById('bottom').classList.remove('chosen');
+    document.getElementById(cote).classList.add('chosen');
+  }
+</script>
+</body>
+</html>
