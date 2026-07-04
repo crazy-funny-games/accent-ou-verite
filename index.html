@@ -69,6 +69,11 @@
       line-height: 1.45;
     }
 
+    .proposition.mystere {
+      font-style: italic;
+      color: rgba(255,255,255,0.5);
+    }
+
     .tap-hint {
       font-size: 0.7rem;
       color: rgba(255,255,255,0.25);
@@ -81,15 +86,44 @@
 
     /* ── Barre centrale ── */
     .middle {
-      height: 70px;
       background: #0f0f1a;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 0.55rem;
+      padding: 0.6rem 0;
       flex-shrink: 0;
       z-index: 10;
       border-top: 0.5px solid rgba(255,255,255,0.07);
       border-bottom: 0.5px solid rgba(255,255,255,0.07);
+    }
+
+    /* ── Sélecteur de mode ── */
+    .mode-switch {
+      display: flex;
+      background: rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.5);
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 13px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .mode-switch button.active {
+      background: #ffffff;
+      color: #0f0f1a;
     }
 
     .btn-new {
@@ -122,6 +156,10 @@
   </div>
 
   <div class="middle">
+    <div class="mode-switch">
+      <button id="mode-classique" class="active" onclick="changerMode('classique')">Classique</button>
+      <button id="mode-mystere" onclick="changerMode('mystere')">Mystère</button>
+    </div>
     <button class="btn-new" onclick="nouvelleCombinaison()">✦ Nouvelle combinaison</button>
   </div>
 
@@ -182,6 +220,8 @@
     "Jean-Claude Van Damme",
     "Belge",
     "Britannique",
+    "Ton voisin de droite",
+    "Ton voisin de gauche",
   ];
 
   const VERITES = [
@@ -223,6 +263,13 @@
   // ════════════════════════════════════════════
 
   let dernierHaut = -1, dernierBas = -1;
+  let mode = 'classique'; // 'classique' ou 'mystère'
+
+  // Données réelles de la combinaison en cours + état de révélation (mode mystère)
+  let cartes = {
+    top:    { label: '', valeur: '', revelee: true },
+    bottom: { label: '', valeur: '', revelee: true }
+  };
 
   function piocherAuHasard(liste, dernierIndex) {
     if (liste.length === 0) return { index: 0, valeur: "???" };
@@ -248,16 +295,51 @@
     dernierHaut = haut.index;
     dernierBas  = bas.index;
 
-    document.getElementById('badge-top').textContent   = labelHaut;
-    document.getElementById('texte-top').textContent   = haut.valeur;
-    document.getElementById('badge-bottom').textContent = labelBas;
-    document.getElementById('texte-bottom').textContent = bas.valeur;
+    const enMystere = (mode === 'mystere');
+
+    cartes.top    = { label: labelHaut, valeur: haut.valeur, revelee: !enMystere };
+    cartes.bottom = { label: labelBas,  valeur: bas.valeur,  revelee: !enMystere };
+
+    afficherCarte('top');
+    afficherCarte('bottom');
+  }
+
+  function afficherCarte(cote) {
+    const carte = cartes[cote];
+    const badgeEl = document.getElementById('badge-' + cote);
+    const texteEl = document.getElementById('texte-' + cote);
+    const hintEl  = document.querySelector('#' + cote + ' .tap-hint');
+
+    badgeEl.textContent = carte.label;
+
+    if (carte.revelee) {
+      texteEl.textContent = carte.valeur;
+      texteEl.classList.remove('mystere');
+      hintEl.textContent  = (mode === 'mystere') ? 'Choisi' : 'Tape pour choisir';
+    } else {
+      texteEl.textContent = 'Carte mystère';
+      texteEl.classList.add('mystere');
+      hintEl.textContent  = 'Tape pour révéler';
+    }
+  }
+
+  function changerMode(nouveauMode) {
+    if (nouveauMode === mode) return;
+    mode = nouveauMode;
+    document.getElementById('mode-classique').classList.toggle('active', mode === 'classique');
+    document.getElementById('mode-mystere').classList.toggle('active', mode === 'mystere');
+    nouvelleCombinaison();
   }
 
   function choisir(cote) {
     document.getElementById('top').classList.remove('chosen');
     document.getElementById('bottom').classList.remove('chosen');
     document.getElementById(cote).classList.add('chosen');
+
+    if (mode === 'mystere' && !cartes[cote].revelee) {
+      cartes[cote].revelee = true;
+      afficherCarte(cote);
+    }
   }
 </script>
 </body>
